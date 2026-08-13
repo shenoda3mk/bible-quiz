@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>لوحة التحكم - الأدمن</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>⚙️ لوحة تحكم الأدمن</h1>
+    
+    <section>
+      <h3>1. قطعة اليوم</h3>
+      <textarea id="passage-input" rows="4" placeholder="اكتب النص الكتابي أو الآية هنا..."></textarea>
+      <button onclick="savePassage()">حفظ القطعة</button>
+    </section>
+
+    <hr>
+
+    <section>
+      <h3>2. إضافة سؤال جديد</h3>
+      <label>نوع السؤال:</label>
+      <select id="q-type" onchange="toggleOptions()">
+        <option value="mcq">اختر من متعدد</option>
+        <option value="tf">صح أو غلط</option>
+        <option value="fill">أكمل الفراغ</option>
+      </select>
+
+      <br><br>
+      <input type="text" id="q-text" placeholder="نص السؤال">
+
+      <div id="mcq-options">
+        <input type="text" id="opt1" placeholder="الخيار الأول">
+        <input type="text" id="opt2" placeholder="الخيار الثاني">
+        <input type="text" id="opt3" placeholder="الخيار الثالث">
+      </div>
+
+      <input type="text" id="q-correct" placeholder="الإجابة الصحيحة بالضبط">
+      <textarea id="q-exp" rows="2" placeholder="التفسير أو الشرح"></textarea>
+      
+      <button onclick="addQuestion()">إضافة السؤال</button>
+    </section>
+
+    <br><br>
+    <a href="index.html" target="_blank">➡️ الانتقال لصفحة العائلة لرؤية النتيجة</a>
+  </div>
+
+  <script>
+    function getData() {
+      return JSON.parse(localStorage.getItem('bibleQuizData')) || { passage: '', questions: [] };
+    }
+
+    function savePassage() {
+      const data = getData();
+      data.passage = document.getElementById('passage-input').value;
+      localStorage.setItem('bibleQuizData', JSON.stringify(data));
+      alert('تم حفظ القطعة بنجاح!');
+    }
+
+    function toggleOptions() {
+      const type = document.getElementById('q-type').value;
+      document.getElementById('mcq-options').style.display = type === 'mcq' ? 'block' : 'none';
+    }
+
+    function addQuestion() {
+      const data = getData();
+      const type = document.getElementById('q-type').value;
+      const questionText = document.getElementById('q-text').value;
+      const correctAnswer = document.getElementById('q-correct').value;
+      const explanation = document.getElementById('q-exp').value;
+
+      let options = [];
+      if (type === 'mcq') {
+        options = [
+          document.getElementById('opt1').value,
+          document.getElementById('opt2').value,
+          document.getElementById('opt3').value
+        ];
+      }
+
+      data.questions.push({ type, questionText, options, correctAnswer, explanation });
+      localStorage.setItem('bibleQuizData', JSON.stringify(data));
+      
+      alert('تمت إضافة السؤال بنجاح!');
+      // مسح الخانات
+      document.getElementById('q-text').value = '';
+      document.getElementById('q-correct').value = '';
+      document.getElementById('q-exp').value = '';
+    }
+  </script>
+</body>
+</html>

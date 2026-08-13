@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مسابقة الكتاب المقدس العائلية</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- شريط التنقل العلوي -->
+  <nav class="navbar">
+    <div class="nav-brand">📖 المسابقة العائلية</div>
+    <div class="nav-links">
+      <button class="nav-btn active" onclick="switchTab('passageTab')">📜 القطعة</button>
+      <button class="nav-btn" onclick="switchTab('quizTab')">❓ الأسئلة</button>
+      <button class="nav-btn admin-btn" onclick="switchTab('adminLoginTab')">🔒 الأدمن</button>
+    </div>
+  </nav>
+
+  <div class="main-container">
+
+    <!-- 1. خانة القطعة -->
+    <section id="passageTab" class="tab-content active-content">
+      <div class="card">
+        <h2>📜 قطعة اليوم</h2>
+        <div class="passage-box">
+          <p id="passage-text">جاري تحميل قطعة اليوم...</p>
+        </div>
+        <button class="btn btn-primary" onclick="unlockQuiz()">قرأت القطعة وجاهز للأسئلة 🚀</button>
+      </div>
+    </section>
+
+    <!-- 2. خانة الأسئلة -->
+    <section id="quizTab" class="tab-content">
+      <div class="card">
+        <h2>❓ أسئلة المسابقة</h2>
+        <div id="questions-list"></div>
+      </div>
+    </section>
+
+    <!-- 3. خانة دخول الأدمن (طلب الواسطة) -->
+    <section id="adminLoginTab" class="tab-content">
+      <div class="card login-card">
+        <h2>🔒 منطقة الأدمن فقط</h2>
+        <p class="sub-text">عفواً! لازم يكون معاك **واسطة** عشان تدخل هنا 😎</p>
+        
+        <div class="form-group">
+          <input type="password" id="secretCode" placeholder="اكتب كود الواسطة هنا...">
+        </div>
+        <button class="btn btn-warning" onclick="checkAdminPass()">تحقق من الواسطة 🔑</button>
+        <p id="login-error" class="error-msg"></p>
+      </div>
+    </section>
+
+    <!-- 4. لوحة الأدمن (تظهر فقط بعد كتابة الكود الصحيح) -->
+    <section id="adminPanelTab" class="tab-content">
+      <div class="card">
+        <div class="admin-header">
+          <h2>⚙️ لوحة تحكم الأدمن</h2>
+          <span class="badge">تم التحقق من الواسطة بنجاح ✅</span>
+        </div>
+        
+        <!-- إضافة القطعة -->
+        <div class="admin-section">
+          <h3>1️⃣ تعديل قطعة اليوم</h3>
+          <textarea id="passage-input" rows="4" placeholder="اكتب النص الكتابي هنا..."></textarea>
+          <button class="btn btn-success" onclick="savePassage()">حفظ القطعة</button>
+        </div>
+
+        <hr>
+
+        <!-- إضافة سؤال -->
+        <div class="admin-section">
+          <h3>2️⃣ إضافة سؤال جديد</h3>
+          
+          <div class="form-group">
+            <label>نوع السؤال:</label>
+            <select id="q-type" onchange="toggleOptions()">
+              <option value="mcq">اختر من متعدد</option>
+              <option value="tf">صح أو غلط</option>
+              <option value="fill">أكمل الفراغ</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <input type="text" id="q-text" placeholder="نص السؤال">
+          </div>
+
+          <div id="mcq-options">
+            <input type="text" id="opt1" placeholder="الخيار الأول">
+            <input type="text" id="opt2" placeholder="الخيار الثاني">
+            <input type="text" id="opt3" placeholder="الخيار الثالث">
+          </div>
+
+          <div class="form-group">
+            <input type="text" id="q-correct" placeholder="الإجابة الصحيحة بالضبط">
+          </div>
+          <div class="form-group">
+            <textarea id="q-exp" rows="2" placeholder="التفسير أو شرح الإجابة"></textarea>
+          </div>
+          
+          <button class="btn btn-success" onclick="addQuestion()">إضافة السؤال ➕</button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    let hasReadPassage = false;
+
+    // التنقل بين الخانات
+    function switchTab(tabId) {
+      // حماية خانة الأسئلة
+      if (tabId === 'quizTab' && !hasReadPassage) {
+        alert('⚠️ ممنوع الدخول للأسئلة مباشرة! لازم تقرأ القطعة الأول وتضغط على زر الجاهزية.');
+        return;
+      }
+
+      document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active-content'));
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+
+      document.getElementById(tabId).classList.add('active-content');
+      
+      // التظليل على الزر النشط
+      if(tabId === 'passageTab') document.querySelectorAll('.nav-btn')[0].classList.add('active');
+      if(tabId === 'quizTab') document.querySelectorAll('.nav-btn')[1].classList.add('active');
+      if(tabId === 'adminLoginTab' || tabId === 'adminPanelTab') document.querySelectorAll('.nav-btn')[2].classList.add('active');
+    }
+
+    // فتح الأسئلة بعد قراءة القطعة
+    function unlockQuiz() {
+      hasReadPassage = true;
+      alert('🎉 تمام! دلوقتي تقدر تدخل تحل الأسئلة.');
+      switchTab('quizTab');
+    }
+
+    // التحقق من كود الواسطة
+    function checkAdminPass() {
+      const code = document.getElementById('secretCode').value.trim();
+      const errorMsg = document.getElementById('login-error');
+      
+      if (code === 'abona ibrahim') {
+        errorMsg.innerText = '';
+        document.getElementById('secretCode').value = '';
+        switchTab('adminPanelTab'); // الدخول للأدمن
+      } else {
+        errorMsg.innerText = '❌ الواسطة دي مش شغال معلش! حاول تاني بكود صح.';
+      }
+    }
+
+    // تحميل البيانات
+    function loadData() {
+      const data = JSON.parse(localStorage.getItem('bibleQuizData')) || {
+        passage: "لم يتم إضافة قطعة بعد من لوحة الأدمن.",
+        questions: []
+      };
+
+      document.getElementById('passage-text').innerText = data.passage;
+      if(document.getElementById('passage-input')) {
+        document.getElementById('passage-input').value = data.passage;
+      }
+
+      const list = document.getElementById('questions-list');
+      list.innerHTML = '';
+
+      if (data.questions.length === 0) {
+        list.innerHTML = "<p class='empty-msg'>لا توجد أسئلة مضافة حالياً.</p>";
+        return;
+      }
+
+      data.questions.forEach((q, index) => {
+        const card = document.createElement('div');
+        card.className = 'question-card';
+        
+        let html = `<p class="q-title"><strong>س${index + 1}: ${q.questionText}</strong></p>`;
+
+        if (q.type === 'mcq') {
+          q.options.forEach(opt => {
+            html += `<label class="option-item"><input type="radio" name="q${index}" value="${opt}"> ${opt}</label>`;
+          });
+        } else if (q.type === 'tf') {
+          html += `
+            <label class="option-item"><input type="radio" name="q${index}" value="صح"> صح</label>
+            <label class="option-item"><input type="radio" name="q${index}" value="خطأ"> خطأ</label>
+          `;
+        } else if (q.type === 'fill') {
+          html += `<input type="text" id="fill-in-${index}" class="fill-input" placeholder="اكتب إجابتك هنا...">`;
+        }
+
+        html += `
+          <button class="btn btn-check" onclick="checkAnswer(${index})">تحقق من الإجابة</button>
+          <div id="exp-${index}" class="explanation">
+            <p><strong>💡 الإجابة الصحيحة:</strong> ${q.correctAnswer}</p>
+            <p><strong>📖 التفسير:</strong> ${q.explanation}</p>
+          </div>
+        `;
+
+        card.innerHTML = html;
+        list.appendChild(card);
+      });
+    }
+
+    function checkAnswer(index) {
+      document.getElementById(`exp-${index}`).style.display = 'block';
+    }
+
+    // وظائف الأدمن
+    function getData() {
+      return JSON.parse(localStorage.getItem('bibleQuizData')) || { passage: '', questions: [] };
+    }
+
+    function savePassage() {
+      const data = getData();
+      data.passage = document.getElementById('passage-input').value;
+      localStorage.setItem('bibleQuizData', JSON.stringify(data));
+      alert('✅ تم حفظ القطعة بنجاح!');
+      loadData();
+    }
+
+    function toggleOptions() {
+      const type = document.getElementById('q-type').value;
+      document.getElementById('mcq-options').style.display = type === 'mcq' ? 'block' : 'none';
+    }
+
+    function addQuestion() {
+      const data = getData();
+      const type = document.getElementById('q-type').value;
+      const questionText = document.getElementById('q-text').value;
+      const correctAnswer = document.getElementById('q-correct').value;
+      const explanation = document.getElementById('q-exp').value;
+
+      if(!questionText || !correctAnswer) {
+        alert('الرجاء كتابة السؤال والإجابة الصحيحة!');
+        return;
+      }
+
+      let options = [];
+      if (type === 'mcq') {
+        options = [
+          document.getElementById('opt1').value,
+          document.getElementById('opt2').value,
+          document.getElementById('opt3').value
+        ];
+      }
+
+      data.questions.push({ type, questionText, options, correctAnswer, explanation });
+      localStorage.setItem('bibleQuizData', JSON.stringify(data));
+      
+      alert('🎉 تمت إضافة السؤال بنجاح!');
+      document.getElementById('q-text').value = '';
+      document.getElementById('q-correct').value = '';
+      document.getElementById('q-exp').value = '';
+      loadData();
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
